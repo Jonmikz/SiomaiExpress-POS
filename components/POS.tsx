@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { ShoppingBag, Plus, Minus, Trash2, Search, Info, Calculator, X, Tag } from 'lucide-react';
+import { ShoppingBag, Plus, Minus, Trash2, Search, Info, Calculator, X, Tag, ChevronLeft } from 'lucide-react';
 import { Product, Category, CartItem } from '../types';
 
 interface POSProps {
@@ -81,6 +81,7 @@ const POS: React.FC<POSProps> = ({ products, onCheckout }) => {
   const [coupon, setCoupon] = useState('');
   const [discount, setDiscount] = useState(0);
   const [isCalcOpen, setIsCalcOpen] = useState(false);
+  const [isCartVisibleMobile, setIsCartVisibleMobile] = useState(false);
 
   const filteredProducts = products.filter((p) => {
     const matchesCategory = activeCategory === 'All' || p.category === activeCategory;
@@ -90,7 +91,6 @@ const POS: React.FC<POSProps> = ({ products, onCheckout }) => {
 
   const addToCart = (product: Product) => {
     const inCart = cart.find(i => i.id === product.id)?.quantity || 0;
-    // Check if adding one more would exceed stock
     if (inCart >= product.stock) return;
     
     setCart((prev) => {
@@ -113,7 +113,6 @@ const POS: React.FC<POSProps> = ({ products, onCheckout }) => {
       if (!item) return prev;
       
       const newQty = item.quantity + delta;
-      // Prevent adding more than available stock
       if (newQty > product.stock) return prev;
 
       return prev
@@ -124,10 +123,10 @@ const POS: React.FC<POSProps> = ({ products, onCheckout }) => {
 
   const applyCoupon = () => {
     if (coupon.toUpperCase() === 'SIOMAI10') {
-      setDiscount(0.1); // 10% discount
+      setDiscount(0.1);
       alert('10% Discount Applied!');
     } else if (coupon.toUpperCase() === 'MEMBERSHIP') {
-      setDiscount(0.15); // 15% discount
+      setDiscount(0.15);
       alert('15% Membership Discount Applied!');
     } else {
       setDiscount(0);
@@ -150,26 +149,30 @@ const POS: React.FC<POSProps> = ({ products, onCheckout }) => {
     setNotes('');
     setCoupon('');
     setDiscount(0);
+    setIsCartVisibleMobile(false);
   };
 
+  const cartItemCount = cart.reduce((a, b) => a + b.quantity, 0);
+
   return (
-    <div className="flex gap-8 h-full p-8 animate-in slide-in-from-bottom-4 duration-500 bg-[#F4F5F7]">
+    <div className="flex flex-col md:flex-row h-full overflow-hidden p-4 md:p-8 animate-in slide-in-from-bottom-4 duration-500 bg-[#F4F5F7] gap-4 md:gap-8 relative">
+      
       {/* Products Side */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <div className="flex gap-3 mb-6 overflow-x-auto pb-2 scrollbar-hide">
+      <div className={`flex-1 flex flex-col min-w-0 ${isCartVisibleMobile ? 'hidden md:flex' : 'flex'}`}>
+        <div className="flex gap-2 mb-4 overflow-x-auto pb-2 scrollbar-hide shrink-0">
           <button
             onClick={() => setActiveCategory('All')}
-            className={`px-6 py-3 rounded-2xl font-bold whitespace-nowrap transition-all duration-200 shadow-sm ${
+            className={`px-4 py-2 md:px-6 md:py-3 rounded-xl md:rounded-2xl font-bold whitespace-nowrap transition-all duration-200 text-xs md:text-sm ${
               activeCategory === 'All' ? 'bg-orange-500 text-white' : 'bg-white text-slate-500 hover:bg-slate-100'
             }`}
           >
-            All Products
+            All
           </button>
           {Object.values(Category).map((cat) => (
             <button
               key={cat}
               onClick={() => setActiveCategory(cat)}
-              className={`px-6 py-3 rounded-2xl font-bold whitespace-nowrap transition-all duration-200 shadow-sm ${
+              className={`px-4 py-2 md:px-6 md:py-3 rounded-xl md:rounded-2xl font-bold whitespace-nowrap transition-all duration-200 text-xs md:text-sm ${
                 activeCategory === cat ? 'bg-orange-500 text-white' : 'bg-white text-slate-500 hover:bg-slate-100'
               }`}
             >
@@ -178,18 +181,18 @@ const POS: React.FC<POSProps> = ({ products, onCheckout }) => {
           ))}
         </div>
 
-        <div className="relative mb-6">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
+        <div className="relative mb-4 shrink-0">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
           <input
             type="text"
-            placeholder="Search delicious siomai..."
-            className="w-full pl-12 pr-4 py-4 bg-white border border-slate-100 rounded-2xl shadow-sm text-black focus:ring-2 focus:ring-orange-200 focus:outline-none transition-all"
+            placeholder="Search menu..."
+            className="w-full pl-11 pr-4 py-3 bg-white border border-slate-100 rounded-xl shadow-sm text-sm text-black focus:ring-2 focus:ring-orange-200 focus:outline-none transition-all"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 overflow-y-auto pr-2 pb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 overflow-y-auto pr-1 pb-20 md:pb-4">
           {filteredProducts.map((product) => {
             const inCart = cart.find(i => i.id === product.id)?.quantity || 0;
             const isOutOfStock = product.stock <= 0;
@@ -200,41 +203,39 @@ const POS: React.FC<POSProps> = ({ products, onCheckout }) => {
               <div
                 key={product.id}
                 onClick={() => (!isOutOfStock && !reachedMax) && addToCart(product)}
-                className={`bg-white rounded-3xl p-4 border border-slate-100 group transition-all relative overflow-hidden flex flex-col ${
+                className={`bg-white rounded-3xl p-3 md:p-4 border border-slate-100 group transition-all relative overflow-hidden flex flex-col ${
                   (isOutOfStock || reachedMax) 
                     ? 'opacity-60 grayscale shadow-none cursor-not-allowed' 
-                    : 'shadow-md hover:shadow-2xl hover:-translate-y-1 cursor-pointer'
+                    : 'shadow-md hover:shadow-xl hover:-translate-y-1 cursor-pointer'
                 }`}
               >
-                {/* Out of Stock / Low Stock Stickers */}
                 {isOutOfStock ? (
-                  <div className="absolute top-4 left-4 z-10 bg-black text-white px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest shadow-lg transform -rotate-12 border-2 border-white">
+                  <div className="absolute top-3 left-3 z-10 bg-black text-white px-2 py-1 rounded-full text-[8px] font-black uppercase tracking-widest border border-white">
                     Sold Out
                   </div>
                 ) : reachedMax ? (
-                   <div className="absolute top-4 left-4 z-10 bg-gray-800 text-white px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest shadow-lg transform -rotate-6 border-2 border-white">
-                    Limit Reached
+                   <div className="absolute top-3 left-3 z-10 bg-gray-800 text-white px-2 py-1 rounded-full text-[8px] font-black uppercase tracking-widest border border-white">
+                    Limit
                   </div>
                 ) : isLowStock ? (
-                  <div className="absolute top-4 left-4 z-10 bg-red-600 text-white px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest shadow-lg transform -rotate-6 border-2 border-white animate-pulse">
-                    {product.stock} remaining
+                  <div className="absolute top-3 left-3 z-10 bg-red-600 text-white px-2 py-1 rounded-full text-[8px] font-black uppercase tracking-widest border border-white animate-pulse">
+                    Low Stock
                   </div>
                 ) : null}
 
-                <div className="relative aspect-[4/3] rounded-2xl overflow-hidden mb-4 bg-slate-100">
+                <div className="relative aspect-[16/9] md:aspect-[4/3] rounded-xl overflow-hidden mb-3 bg-slate-100">
                   <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                  <div className="absolute bottom-2 right-2 bg-white/95 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-black text-orange-600 shadow-md">
+                  <div className="absolute bottom-2 right-2 bg-white/95 backdrop-blur-sm px-2 py-1 rounded-lg text-[10px] md:text-xs font-black text-orange-600 shadow-md">
                      ₱{product.price}
                   </div>
                 </div>
-                <h3 className="font-bold text-slate-800 text-lg group-hover:text-orange-600 transition-colors leading-tight">{product.name}</h3>
-                <p className="text-xs text-slate-400 font-medium mb-1 uppercase tracking-wider">{product.category}</p>
-                <p className="text-sm text-slate-500 line-clamp-2 mt-1 mb-4 flex-1">{product.description}</p>
+                <h3 className="font-bold text-slate-800 text-sm md:text-base group-hover:text-orange-600 transition-colors leading-tight truncate">{product.name}</h3>
+                <p className="text-[10px] text-slate-400 font-medium mb-1 uppercase tracking-wider">{product.category}</p>
                 
-                <div className="flex items-center justify-between mt-auto">
-                   <div className="text-[10px] font-bold text-slate-400">STOCK: {product.stock} (In Bag: {inCart})</div>
-                  <div className={`p-2 rounded-xl transition-all ${(isOutOfStock || reachedMax) ? 'bg-slate-200 text-slate-400' : 'bg-orange-100 text-orange-600 group-hover:bg-orange-500 group-hover:text-white'}`}>
-                    <Plus size={20} />
+                <div className="flex items-center justify-between mt-auto pt-2">
+                   <div className="text-[9px] font-bold text-slate-400">BAG: {inCart}</div>
+                  <div className={`p-1.5 rounded-lg transition-all ${(isOutOfStock || reachedMax) ? 'bg-slate-200 text-slate-400' : 'bg-orange-100 text-orange-600 group-hover:bg-orange-500 group-hover:text-white'}`}>
+                    <Plus size={16} />
                   </div>
                 </div>
               </div>
@@ -243,110 +244,116 @@ const POS: React.FC<POSProps> = ({ products, onCheckout }) => {
         </div>
       </div>
 
-      {/* Cart Side */}
-      <div className="w-[420px] bg-white rounded-[40px] shadow-2xl flex flex-col border-2 border-black overflow-hidden h-[calc(100vh-100px)]">
-        <div className="p-8 border-b border-slate-100 flex items-center justify-between bg-white">
+      {/* Floating Action Button for Mobile Cart */}
+      {!isCartVisibleMobile && cartItemCount > 0 && (
+        <button 
+          onClick={() => setIsCartVisibleMobile(true)}
+          className="md:hidden fixed bottom-6 right-6 left-6 bg-slate-900 text-white p-4 rounded-2xl shadow-2xl z-20 flex items-center justify-between animate-in slide-in-from-bottom-10"
+        >
           <div className="flex items-center gap-3">
-            <div className="bg-orange-100 p-2 rounded-xl">
+             <div className="bg-orange-500 p-2 rounded-lg">
+                <ShoppingBag size={20} />
+             </div>
+             <span className="font-bold text-sm">Review Order ({cartItemCount})</span>
+          </div>
+          <span className="font-black text-lg">₱{total.toFixed(2)}</span>
+        </button>
+      )}
+
+      {/* Cart Side - Full screen overlay on mobile */}
+      <div className={`
+        fixed inset-0 bg-white z-[60] flex flex-col transition-transform duration-300
+        md:relative md:inset-auto md:w-[380px] lg:w-[420px] md:bg-white md:rounded-[40px] md:shadow-2xl md:border-2 md:border-black md:overflow-hidden md:flex
+        ${isCartVisibleMobile ? 'translate-x-0' : 'translate-x-full md:translate-x-0'}
+      `}>
+        {/* Cart Header */}
+        <div className="p-4 md:p-8 border-b border-slate-100 flex items-center justify-between bg-white shrink-0">
+          <div className="flex items-center gap-3">
+            <button 
+              onClick={() => setIsCartVisibleMobile(false)}
+              className="md:hidden p-2 bg-slate-100 rounded-lg text-slate-500"
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <div className="hidden md:block bg-orange-100 p-2 rounded-xl">
               <ShoppingBag className="text-orange-600" size={20} />
             </div>
-            <h3 className="text-xl font-bold text-slate-800 tracking-tight">Current Order</h3>
+            <h3 className="text-lg md:text-xl font-bold text-slate-800 tracking-tight">Current Order</h3>
           </div>
-          <span className="bg-slate-900 text-white font-black px-4 py-1.5 rounded-full text-xs uppercase tracking-widest">
-            {cart.reduce((a, b) => a + b.quantity, 0)} Items
+          <span className="bg-slate-900 text-white font-black px-3 py-1 rounded-full text-[10px] uppercase tracking-widest">
+            {cartItemCount} Items
           </span>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-8 py-6 space-y-4">
+        {/* Cart Items */}
+        <div className="flex-1 overflow-y-auto px-4 md:px-8 py-4 space-y-3">
           {cart.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-center text-slate-300 space-y-6">
-              <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center border-4 border-dashed border-slate-100">
-                <ShoppingBag size={48} className="opacity-20" />
-              </div>
-              <p className="font-bold text-slate-800 text-lg">Your bag is empty</p>
+            <div className="flex flex-col items-center justify-center h-full text-center text-slate-300 space-y-4">
+              <ShoppingBag size={48} className="opacity-10" />
+              <p className="font-bold text-slate-800">Your bag is empty</p>
             </div>
           ) : (
             cart.map((item) => (
-              <div key={item.id} className="flex gap-4 group items-center bg-slate-50 p-4 rounded-3xl border border-slate-100">
-                <img src={item.imageUrl} className="w-16 h-16 rounded-2xl object-cover shadow-sm" alt="" />
+              <div key={item.id} className="flex gap-3 group items-center bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                <img src={item.imageUrl} className="w-12 h-12 rounded-xl object-cover shadow-sm shrink-0" alt="" />
                 <div className="flex-1 min-w-0">
-                  <h4 className="font-bold text-slate-800 truncate text-sm">{item.name}</h4>
-                  <p className="text-xs text-slate-500 font-bold">₱{item.price.toFixed(2)} ea.</p>
-                  <div className="flex items-center gap-4 mt-3">
-                    <button onClick={() => updateQuantity(item.id, -1)} className="w-7 h-7 rounded-lg border border-slate-200 flex items-center justify-center text-slate-400 hover:text-orange-600 transition-all shadow-sm bg-white"><Minus size={12} /></button>
-                    <span className="font-black text-slate-800 text-xs w-4 text-center">{item.quantity}</span>
-                    <button onClick={() => updateQuantity(item.id, 1)} className="w-7 h-7 rounded-lg border border-slate-200 flex items-center justify-center text-slate-400 hover:text-orange-600 transition-all shadow-sm bg-white"><Plus size={12} /></button>
+                  <h4 className="font-bold text-slate-800 truncate text-xs">{item.name}</h4>
+                  <div className="flex items-center gap-3 mt-2">
+                    <button onClick={() => updateQuantity(item.id, -1)} className="w-6 h-6 rounded-md border border-slate-200 flex items-center justify-center text-slate-400 bg-white"><Minus size={10} /></button>
+                    <span className="font-black text-slate-800 text-[10px] w-4 text-center">{item.quantity}</span>
+                    <button onClick={() => updateQuantity(item.id, 1)} className="w-6 h-6 rounded-md border border-slate-200 flex items-center justify-center text-slate-400 bg-white"><Plus size={10} /></button>
                   </div>
                 </div>
-                <div className="flex flex-col items-end gap-3">
-                   <p className="font-bold text-slate-800 text-sm">₱{(item.price * item.quantity).toFixed(2)}</p>
-                  <button onClick={() => removeFromCart(item.id)} className="p-2 text-slate-300 hover:text-red-500 transition-colors"><Trash2 size={16} /></button>
+                <div className="flex flex-col items-end gap-1">
+                   <p className="font-bold text-slate-800 text-xs">₱{(item.price * item.quantity).toFixed(2)}</p>
+                  <button onClick={() => removeFromCart(item.id)} className="p-1 text-slate-300 hover:text-red-500"><Trash2 size={14} /></button>
                 </div>
               </div>
             ))
           )}
         </div>
 
-        <div className="p-8 bg-slate-50/80 space-y-4 border-t border-slate-200">
-          {/* Coupon Code Input */}
+        {/* Cart Footer */}
+        <div className="p-4 md:p-8 bg-slate-50/80 space-y-4 border-t border-slate-200 shrink-0">
           <div className="flex gap-2">
-            <div className="relative flex-1">
-              <Tag className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-              <input
-                type="text"
-                placeholder="PROMO CODE"
-                className="w-full bg-white border border-slate-200 rounded-2xl py-3 pl-10 pr-4 text-xs font-bold uppercase text-black focus:outline-none focus:ring-2 focus:ring-orange-200"
-                value={coupon}
-                onChange={(e) => setCoupon(e.target.value)}
-              />
-            </div>
+            <input
+              type="text"
+              placeholder="COUPON"
+              className="flex-1 bg-white border border-slate-200 rounded-xl py-2 px-3 text-[10px] font-bold uppercase text-black"
+              value={coupon}
+              onChange={(e) => setCoupon(e.target.value)}
+            />
             <button 
               onClick={applyCoupon}
-              className="px-4 py-3 bg-slate-900 text-white rounded-2xl text-xs font-bold hover:bg-slate-800 transition-all"
+              className="px-4 py-2 bg-slate-900 text-white rounded-xl text-[10px] font-bold"
             >
               APPLY
             </button>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-slate-500 font-bold text-xs uppercase tracking-wider">
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-slate-500 font-bold text-[10px] uppercase">
               <span>Subtotal</span>
               <span>₱{subtotal.toFixed(2)}</span>
             </div>
-            {discount > 0 && (
-              <div className="flex items-center justify-between text-emerald-600 font-bold text-xs uppercase tracking-wider">
-                <span>Discount ({discount * 100}%)</span>
-                <span>- ₱{discountAmount.toFixed(2)}</span>
-              </div>
-            )}
-            <div className="flex items-center justify-between pt-4 border-t border-slate-200 text-3xl font-black text-slate-900">
-              <span className="tracking-tighter">TOTAL</span>
+            <div className="flex items-center justify-between pt-2 border-t border-slate-200 text-xl md:text-2xl font-black text-slate-900">
+              <span>TOTAL</span>
               <span>₱{total.toFixed(2)}</span>
             </div>
           </div>
 
-          <div className="relative group">
-            <Info size={14} className="absolute left-4 top-4 text-slate-400" />
-            <textarea
-              placeholder="Order notes..."
-              className="w-full bg-white border border-slate-200 rounded-[20px] p-4 pl-10 text-sm text-black focus:outline-none focus:ring-2 focus:ring-orange-100 min-h-[70px] transition-all resize-none shadow-sm"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-          </div>
-
-          <div className="flex gap-3">
+          <div className="flex gap-2">
             <button
               onClick={handleCheckout}
               disabled={cart.length === 0}
-              className={`flex-1 py-5 rounded-[24px] font-black text-lg shadow-xl transition-all flex items-center justify-center gap-2 ${
+              className={`flex-1 py-4 rounded-xl font-black text-sm shadow-lg transition-all ${
                 cart.length === 0 ? 'bg-slate-200 text-slate-400 shadow-none' : 'bg-orange-500 text-white hover:bg-orange-600'
               }`}
             >
-              COMPLETE ORDER
+              COMPLETE
             </button>
-            <button onClick={() => setIsCalcOpen(true)} className="p-5 bg-black text-white rounded-[24px] shadow-lg hover:bg-slate-800 active:scale-95 transition-all">
-              <Calculator size={24} />
+            <button onClick={() => setIsCalcOpen(true)} className="p-4 bg-black text-white rounded-xl shadow-lg">
+              <Calculator size={20} />
             </button>
           </div>
         </div>
