@@ -6,9 +6,16 @@ export const getBusinessInsights = async (transactions: Transaction[], products:
   if (transactions.length === 0) return "Start making sales to see AI insights!";
 
   try {
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
+    // Safely check for process existence to prevent ReferenceErrors in raw browser environments
+    const apiKey = typeof process !== 'undefined' ? process.env.API_KEY : '';
     
-    // Prepare a compact summary for the AI
+    if (!apiKey) {
+      console.warn("Siomai Express: API Key not found. AI insights disabled.");
+      return "Focus on customer satisfaction to drive more sales!";
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
+    
     const summary = {
       totalSales: transactions.reduce((acc, t) => acc + t.total, 0),
       orderCount: transactions.length,
